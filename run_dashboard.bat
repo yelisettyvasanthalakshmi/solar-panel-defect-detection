@@ -7,5 +7,5 @@ echo   Final Year Project - Complete Extension of IEEE Access (Feb 2025)
 echo ======================================================================
 echo.
 echo Launching Interactive Streamlit Dashboard...
-streamlit run app.py --server.port 8501 --server.headless false
+python -m streamlit run app.py --server.port 8501 --server.headless false
 pause
