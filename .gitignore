@@ -1,0 +1,92 @@
+# ==============================================================================
+# Environment Variables, Secrets & Sensitive Credentials
+# ==============================================================================
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+
+# Streamlit secrets
+.streamlit/secrets.toml
+secrets.toml
+!.streamlit/secrets.toml.example
+
+# Authentication and keys
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+*.p12
+*.token
+credentials.json
+client_secret*.json
+id_rsa*
+
+# ==============================================================================
+# Python & Bytecode
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ==============================================================================
+# Virtual Environments
+# ==============================================================================
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# ==============================================================================
+# Operating System & IDEs
+# ==============================================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+*.log
+*.tmp
+*.bak
+
+# ==============================================================================
+# Training Runs & Checkpoints (Telemetry metrics preserved in metrics/)
+# ==============================================================================
+runs/
+
+# ==============================================================================
+# Raw Training & Validation Datasets (>1GB, 14,000+ images)
+# Excluded so repository stays lean (<100MB) and conforms to Streamlit Cloud's 1GB limit.
+# Verified test samples for interactive inference are maintained in sample_images/.
+# ==============================================================================
+panel-2/
+solar.v7i.yolov8/
