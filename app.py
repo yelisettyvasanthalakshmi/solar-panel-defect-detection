@@ -12,9 +12,29 @@ Features:
 7. One-Click CSV Inspection Audit Report Export
 """
 
-import streamlit as st
 import os
 import sys
+
+# On Windows, importing torch before pandas (and preloading torch's OpenMP runtime)
+# prevents WinError 1114 in c10.dll.
+if sys.platform == "win32":
+    try:
+        import ctypes
+        import importlib.util
+        _torch_spec = importlib.util.find_spec("torch")
+        if _torch_spec and _torch_spec.origin:
+            _torch_lib = os.path.join(os.path.dirname(_torch_spec.origin), "lib")
+            if os.path.isdir(_torch_lib):
+                os.add_dll_directory(_torch_lib)
+                _omp_dll = os.path.join(_torch_lib, "libiomp5md.dll")
+                if os.path.exists(_omp_dll):
+                    ctypes.CDLL(_omp_dll)
+    except Exception:
+        pass
+
+import torch
+from ultralytics import YOLO
+import streamlit as st
 import time
 import datetime
 import cv2
@@ -23,8 +43,6 @@ import pandas as pd
 from PIL import Image
 import plotly.graph_objects as go
 import plotly.express as px
-import torch
-from ultralytics import YOLO
 
 # Load environment variables from .env file if available
 try:
