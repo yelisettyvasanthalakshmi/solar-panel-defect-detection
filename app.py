@@ -328,119 +328,115 @@ def detect_openset_anomalies(img_np, known_boxes):
         pass
     return anomalies
 
-# ================= 4-TIER DEFECT SEVERITY & ACTIONABLE WARNING ENGINE =================
-def compute_defect_triage(detections, img_area=640*640, *args, **kwargs):
+# ================= 4-TIER MAINTENANCE & SEVERITY TRIAGE ENGINE (Matches Paper Table II & Sec. III-F) =================
+def compute_defect_triage(detections, img_area=640*640, image_name="Custom Upload", *args, **kwargs):
     defect_details = []
 
     TIER_DATA = {
         'clean': {
-            'tier': 'Tier 1: Optimal',
+            'tier': 'Tier 1 Good',
             'severity_rank': 1,
-            'warning': 'No issue; maintain current operational monitoring schedule.',
+            'warning': 'Continue normal monitoring',
+            'routing': 'Monthly Log',
             'color': '#10B981'
         },
         'dust': {
-            'tier': 'Tier 2: Minor',
+            'tier': 'Tier 2 Minor',
             'severity_rank': 2,
-            'warning': 'Clean it properly to clear the uniform dust film and restore maximum sunlight absorption.',
-            'color': '#F59E0B'
+            'warning': 'Clean at the next planned wash',
+            'routing': 'Monthly Log',
+            'color': '#3B82F6'
         },
         'scratch': {
-            'tier': 'Tier 2: Minor',
+            'tier': 'Tier 2 Minor',
             'severity_rank': 2,
-            'warning': 'Keep an eye on it during routine inspections to ensure the glass structure remains stable.',
-            'color': '#F59E0B'
+            'warning': 'Note and watch at routine visits',
+            'routing': 'Monthly Log',
+            'color': '#3B82F6'
         },
         'scratches': {
-            'tier': 'Tier 2: Minor',
+            'tier': 'Tier 2 Minor',
             'severity_rank': 2,
-            'warning': 'Keep an eye on it during routine inspections to ensure the glass structure remains stable.',
-            'color': '#F59E0B'
+            'warning': 'Note and watch at routine visits',
+            'routing': 'Monthly Log',
+            'color': '#3B82F6'
         },
         'birdpoop': {
-            'tier': 'Tier 3: Moderate',
+            'tier': 'Tier 3 Moderate',
             'severity_rank': 3,
-            'warning': 'Clean immediately with specialized solution to prevent permanent cell hotspot burnouts.',
-            'color': '#F97316'
+            'warning': 'Clean soon; risk of a hot spot',
+            'routing': 'Cleaning Team',
+            'color': '#F59E0B'
         },
         'bird_drop': {
-            'tier': 'Tier 3: Moderate',
+            'tier': 'Tier 3 Moderate',
             'severity_rank': 3,
-            'warning': 'Clean immediately with specialized solution to prevent permanent cell hotspot burnouts.',
-            'color': '#F97316'
+            'warning': 'Clean soon; risk of a hot spot',
+            'routing': 'Cleaning Team',
+            'color': '#F59E0B'
         },
         'defaced': {
-            'tier': 'Tier 3: Moderate',
+            'tier': 'Tier 3 Moderate',
             'severity_rank': 3,
-            'warning': 'Remove localized surface markings immediately to clear severe, targeted cell shading.',
-            'color': '#F97316'
+            'warning': 'Remove marking; check shading',
+            'routing': 'Cleaning Team',
+            'color': '#F59E0B'
         },
         'crack': {
-            'tier': 'Tier 4: Severe',
+            'tier': 'Tier 4 Severe',
             'severity_rank': 4,
-            'warning': 'Isolate panel immediately to prevent moisture ingress, electrical shorts, and fire hazards.',
+            'warning': 'Refer to an engineer at once; test, and isolate if confirmed',
+            'routing': 'Engineer Review (Before Shutdown)',
             'color': '#EF4444'
         },
         'cracked': {
-            'tier': 'Tier 4: Severe',
+            'tier': 'Tier 4 Severe',
             'severity_rank': 4,
-            'warning': 'Isolate panel immediately to prevent moisture ingress, electrical shorts, and fire hazards.',
+            'warning': 'Refer to an engineer at once; test, and isolate if confirmed',
+            'routing': 'Engineer Review (Before Shutdown)',
             'color': '#EF4444'
         },
         'broken grid': {
-            'tier': 'Tier 4: Severe',
+            'tier': 'Tier 4 Severe',
             'severity_rank': 4,
-            'warning': 'Decommission or replace panel immediately to resolve internal circuit breaks and power drops.',
+            'warning': 'Refer to an engineer; test output, repair or replace',
+            'routing': 'Engineer Review (Before Shutdown)',
             'color': '#EF4444'
         },
         'broken grids': {
-            'tier': 'Tier 4: Severe',
+            'tier': 'Tier 4 Severe',
             'severity_rank': 4,
-            'warning': 'Decommission or replace panel immediately to resolve internal circuit breaks and power drops.',
+            'warning': 'Refer to an engineer; test output, repair or replace',
+            'routing': 'Engineer Review (Before Shutdown)',
             'color': '#EF4444'
         },
         'broken_grid': {
-            'tier': 'Tier 4: Severe',
+            'tier': 'Tier 4 Severe',
             'severity_rank': 4,
-            'warning': 'Decommission or replace panel immediately to resolve internal circuit breaks and power drops.',
+            'warning': 'Refer to an engineer; test output, repair or replace',
+            'routing': 'Engineer Review (Before Shutdown)',
             'color': '#EF4444'
         },
         'novel defect / unknown anomaly': {
-            'tier': 'Tier 3: Moderate',
+            'tier': 'Tier 3 Moderate',
             'severity_rank': 3,
-            'warning': 'Investigate localized surface anomaly with thermal imaging to determine structural risk.',
-            'color': '#F97316'
+            'warning': 'Investigate localized surface anomaly with thermal imaging to determine structural risk',
+            'routing': 'Cleaning Team / Inspection',
+            'color': '#F59E0B'
         }
     }
 
-    for det in detections:
-        c_name = det['class'].lower()
-        x1, y1, x2, y2 = det['box']
-        area_pct = ((x2 - x1) * (y2 - y1) / max(1.0, img_area)) * 100.0
-
-        t_info = TIER_DATA.get(c_name, TIER_DATA.get('novel defect / unknown anomaly', {
-            'tier': 'Tier 2: Minor',
-            'severity_rank': 2,
-            'warning': 'Keep an eye on it during routine inspections to ensure the glass structure remains stable.',
-            'color': '#F59E0B'
-        }))
-
-        defect_details.append({
-            'Defect / Condition': det['class'],
-            'Tier Allocation': t_info['tier'],
-            'Actionable Warning': t_info['warning'],
-            'Confidence': f"{det['confidence']*100:.1f}%",
-            'Area Pct': f"{area_pct:.2f}%",
-            'AI Engine': det.get('model_source', 'YOLO11-PSA+')
-        })
-
-    # Determine overall panel triage from maximum severity tier
+    # Determine overall module tier first (Eq. 6: max of detected tiers)
     real_defects = [d for d in detections if d['class'].lower() != 'clean']
-    
+
     if not real_defects:
+        max_rank = 1
         triage = {
-            'tier': '🟢 TIER 1: OPTIMAL',
-            'action': 'No issue; maintain current operational monitoring schedule.',
+            'tier': 'Tier 1 Good',
+            'label': '🟢 TIER 1 GOOD',
+            'rank': 1,
+            'routing': 'Monthly Log',
+            'action': 'Continue normal monitoring',
             'color': '#10B981'
         }
     else:
@@ -448,42 +444,73 @@ def compute_defect_triage(detections, img_area=640*640, *args, **kwargs):
         tier_warnings = []
         for d in real_defects:
             c = d['class'].lower()
-            info = TIER_DATA.get(c, TIER_DATA.get('novel defect / unknown anomaly', {
-                'tier': 'Tier 2: Minor',
-                'severity_rank': 2,
-                'warning': 'Keep an eye on it during routine inspections to ensure the glass structure remains stable.',
-                'color': '#F59E0B'
-            }))
+            info = TIER_DATA.get(c, TIER_DATA['novel defect / unknown anomaly'])
             if info['severity_rank'] > max_rank:
                 max_rank = info['severity_rank']
             if info['warning'] not in tier_warnings:
                 tier_warnings.append(info['warning'])
-        
-        combined_action = " ".join(tier_warnings)
+
+        combined_action = "; ".join(tier_warnings)
         if max_rank == 4:
             triage = {
-                'tier': '🔴 TIER 4: SEVERE',
+                'tier': 'Tier 4 Severe',
+                'label': '🔴 TIER 4 SEVERE',
+                'rank': 4,
+                'routing': 'Engineer Review (Before Shutdown)',
                 'action': combined_action,
                 'color': '#EF4444'
             }
         elif max_rank == 3:
             triage = {
-                'tier': '🟠 TIER 3: MODERATE',
-                'action': combined_action,
-                'color': '#F97316'
-            }
-        elif max_rank == 2:
-            triage = {
-                'tier': '🟡 TIER 2: MINOR',
+                'tier': 'Tier 3 Moderate',
+                'label': '🟠 TIER 3 MODERATE',
+                'rank': 3,
+                'routing': 'Cleaning Team',
                 'action': combined_action,
                 'color': '#F59E0B'
             }
+        elif max_rank == 2:
+            triage = {
+                'tier': 'Tier 2 Minor',
+                'label': '🔵 TIER 2 MINOR',
+                'rank': 2,
+                'routing': 'Monthly Log',
+                'action': combined_action,
+                'color': '#3B82F6'
+            }
         else:
             triage = {
-                'tier': '🟢 TIER 1: OPTIMAL',
-                'action': 'No issue; maintain current operational monitoring schedule.',
+                'tier': 'Tier 1 Good',
+                'label': '🟢 TIER 1 GOOD',
+                'rank': 1,
+                'routing': 'Monthly Log',
+                'action': 'Continue normal monitoring',
                 'color': '#10B981'
             }
+
+    for det in detections:
+        c_name = det['class'].lower()
+        x1, y1, x2, y2 = det['box']
+        area_pct = ((x2 - x1) * (y2 - y1) / max(1.0, img_area)) * 100.0
+
+        t_info = TIER_DATA.get(c_name, TIER_DATA['novel defect / unknown anomaly'])
+        det['tier'] = t_info['tier']
+        det['tier_rank'] = t_info['severity_rank']
+        det['tier_color'] = t_info['color']
+        det['suggested_action'] = t_info['warning']
+
+        defect_details.append({
+            'Image': image_name,
+            'Module Tier': triage['tier'],
+            'Defect / Condition': det['class'],
+            'Defect Tier': t_info['tier'],
+            'Suggested Action': t_info['warning'],
+            'Plant Routing': t_info['routing'],
+            'Confidence': f"{det['confidence']*100:.1f}%",
+            'BBox (px)': f"({int(x1)}, {int(y1)}, {int(x2)}, {int(y2)})",
+            'Area Pct': f"{area_pct:.2f}%",
+            'AI Engine': det.get('model_source', 'YOLO11-PSA+')
+        })
 
     return {
         'triage': triage,
@@ -839,7 +866,7 @@ with tab_inspect:
             st.markdown(f"#### 🎯 AI Defect Localization `({len(detections)} Found | {latency_ms:.1f}ms)`")
             st.image(annotated_img, use_container_width=True)
 
-        triage_info = compute_defect_triage(detections, img_area=w*h)
+        triage_info = compute_defect_triage(detections, img_area=w*h, image_name=sample_name)
 
         # Defect Crop Gallery
         if detections and any(d['class'].lower() != 'clean' for d in detections):
@@ -852,29 +879,56 @@ with tab_inspect:
                     crop = img_np[max(0, y1-pad):min(h, y2+pad), max(0, x1-pad):min(w, x2+pad)]
                     if crop.size > 0:
                         st.image(crop, use_container_width=True)
+                    t_col = det.get('tier_color', '#DC2626')
+                    t_lbl = det.get('tier', 'Tier 2 Minor')
                     st.markdown(f"""
                     <div class="defect-crop-card">
-                        <span class="defect-badge" style="background: rgba(239, 68, 68, 0.15); color: #DC2626;">
-                            {det['class'].upper()} ({det['confidence']*100:.1f}%)
+                        <span class="defect-badge" style="background: {t_col}22; color: {t_col};">
+                            {det['class'].upper()} ({det['confidence']*100:.1f}%) • {t_lbl}
                         </span>
                         <div style="font-size: 0.74rem; color: #64748B; margin-top: 4px;">
-                            BBox: {x2-x1}×{y2-y1} px • {det['model_source'].split(':')[0]}
+                            BBox: ({x1},{y1},{x2},{y2}) • {det['model_source'].split(':')[0]}
                         </div>
                     </div>
                     """, unsafe_allow_html=True)
 
-        # Triage Alert
+        # Overall Module Tier Alert (Paper Eq. 6: Module Tier = max of detected tiers)
         triage = triage_info['triage']
         st.markdown(f"""
         <div class="triage-card" style="background: {triage['color']}18; border-left: 6px solid {triage['color']}; border: 1px solid {triage['color']}40;">
-            <div class="triage-title" style="color: {triage['color']};">{triage['tier']}</div>
-            <div class="triage-desc"><b>Technician Protocol:</b> {triage['action']}</div>
+            <div class="triage-title" style="color: {triage['color']};">{triage['label']} &nbsp;<span style="font-size:0.85rem; font-weight:600; opacity:0.88;">|&nbsp; Routing: {triage['routing']}</span></div>
+            <div class="triage-desc"><b>Suggested Action (Table II):</b> {triage['action']}</div>
         </div>
         """, unsafe_allow_html=True)
 
+        # Visual 4-Tier Classification Strip (Matches Paper Table II & Sec. III-F)
+        st.markdown("### 🏷️ 4-Tier Maintenance Classification (Paper Table II)")
+        tier_specs = [
+            (1, "Tier 1 Good", "#10B981", "clean", "Continue normal monitoring", "Monthly Log"),
+            (2, "Tier 2 Minor", "#3B82F6", "dust, scratches", "Clean at next planned wash / watch at routine visits", "Monthly Log"),
+            (3, "Tier 3 Moderate", "#F59E0B", "bird droppings, defaced", "Clean soon (hot spot risk) / remove marking & check shading", "Cleaning Team"),
+            (4, "Tier 4 Severe", "#EF4444", "crack, broken grids", "Refer to engineer at once; test, isolate / repair or replace", "Engineer Review"),
+        ]
+        active_rank = triage.get('rank', 1)
+        t_cols = st.columns(4)
+        for col_obj, (r_num, t_name, t_col, t_classes, t_act, t_route) in zip(t_cols, tier_specs):
+            is_active = (r_num == active_rank)
+            border_css = f"2.5px solid {t_col}" if is_active else "1px solid rgba(148,163,184,0.35)"
+            bg_css = f"{t_col}22" if is_active else "rgba(148,163,184,0.06)"
+            badge_html = f'<span style="background:{t_col}; color:#fff; font-size:0.65rem; font-weight:700; padding:2px 6px; border-radius:8px; margin-left:6px;">ACTIVE</span>' if is_active else ''
+            with col_obj:
+                st.markdown(f"""
+                <div style="background:{bg_css}; border:{border_css}; border-top:4px solid {t_col}; border-radius:8px; padding:10px 11px; min-height:118px;">
+                    <div style="font-weight:700; font-size:0.86rem; color:{t_col}; margin-bottom:4px;">{t_name}{badge_html}</div>
+                    <div style="font-size:0.75rem; margin-bottom:3px;"><b>Classes:</b> {t_classes}</div>
+                    <div style="font-size:0.72rem; opacity:0.88; margin-bottom:3px;"><b>Action:</b> {t_act}</div>
+                    <div style="font-size:0.70rem; opacity:0.78;"><b>Plant Route:</b> {t_route}</div>
+                </div>
+                """, unsafe_allow_html=True)
+
         # Defect Table & CSV Export
         if triage_info['defects']:
-            st.markdown("### 📋 Detected Defect Summary Table")
+            st.markdown("### 📋 Detected Defect Summary Table (Module Audit Record)")
             df_d = pd.DataFrame(triage_info['defects'])
             st.dataframe(df_d, use_container_width=True)
             csv_d = df_d.to_csv(index=False)
