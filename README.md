@@ -1,6 +1,6 @@
 # PV-VisionAI: Autonomous Solar Photovoltaic Defect Inspection & Health Analytics
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://solar-panel-defect-detection-model.streamlit.app/)
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
 [![YOLO11](https://img.shields.io/badge/YOLO-v11%20Enhanced-orange)](https://github.com/ultralytics/ultralytics)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
