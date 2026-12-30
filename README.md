@@ -68,7 +68,7 @@ solar_panel_defect_detection/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/suryateja2109/solar_panel_defect_detection.git
+git clone https://github.com/yelisettyvasanthalakshmi/solar-panel-defect-detection.git
 cd solar_panel_defect_detection
 ```
 
@@ -112,14 +112,14 @@ This repository is pre-configured and 100% ready for deployment on [Streamlit Co
 
 1. **Push your code to GitHub**:
    Ensure your latest code is pushed to your GitHub repository:
-   `https://github.com/suryateja2109/solar_panel_defect_detection`
+   `https://github.com/yelisettyvasanthalakshmi/solar-panel-defect-detection`
 
 2. **Sign in to Streamlit Community Cloud**:
    - Go to [share.streamlit.io](https://share.streamlit.io/) and log in with GitHub.
 
 3. **Deploy New App**:
    - Click **"New app"**.
-   - **Repository**: `suryateja2109/solar_panel_defect_detection`
+   - **Repository**: `yelisettyvasanthalakshmi/solar-panel-defect-detection`
    - **Branch**: `main`
    - **Main file path**: `app.py`
    - Click **"Deploy!"**
